@@ -46,6 +46,7 @@ security:
         - { path: '^/conseil/[0-9]+$', roles: ROLE_ADMIN, methods: [PUT, DELETE] }
         - { path: '^/user/[0-9]+$', roles: ROLE_ADMIN, methods: [PUT, DELETE] }
         - { path: '^/conseil(?:/|$)', roles: ROLE_USER, methods: [GET] }
+        - { path: '^/meteo(?:/|$)', roles: ROLE_USER, methods: [GET] }
 
 when@test:
     security:
