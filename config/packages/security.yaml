@@ -43,7 +43,8 @@ security:
         - { path: '^/auth$', roles: PUBLIC_ACCESS }
         - { path: '^/user$', roles: PUBLIC_ACCESS, methods: [POST] }
         - { path: '^/conseil$', roles: ROLE_ADMIN, methods: [POST] }
-        - { path: '^/conseil/[0-9]+$', roles: ROLE_ADMIN, methods: [PUT] }
+        - { path: '^/conseil/[0-9]+$', roles: ROLE_ADMIN, methods: [PUT, DELETE] }
+        - { path: '^/user/[0-9]+$', roles: ROLE_ADMIN, methods: [PUT, DELETE] }
         - { path: '^/conseil(?:/|$)', roles: ROLE_USER, methods: [GET] }
 
 when@test:

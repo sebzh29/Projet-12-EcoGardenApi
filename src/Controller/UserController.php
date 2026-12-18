@@ -85,4 +85,93 @@ final class UserController extends AbstractController
             'ville' => $user->getVille(),
         ], 201);
     }
+        #[Route('/user/{id}', name: 'app_user_update', requirements: ['id' => '\d+'], methods: ['PUT'])]
+    public function update(
+        int $id,
+        Request $request,
+        ValidatorInterface $validator,
+        UserPasswordHasherInterface $passwordHasher,
+        EntityManagerInterface $entityManager,
+    ): JsonResponse {
+        $user = $entityManager->find(User::class, $id);
+
+        if ($user === null) {
+            return $this->json(['message' => 'Utilisateur introuvable.'], 404);
+        }
+
+        try {
+            $data = json_decode($request->getContent(), flags: JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return $this->json(['message' => 'Le JSON est invalide.'], 400);
+        }
+
+        if (!$data instanceof \stdClass || (array) $data === []) {
+            return $this->json(['message' => 'Envoie au moins un champ à modifier.'], 400);
+        }
+
+        if (array_diff(array_keys((array) $data), ['login', 'ville', 'password']) !== []) {
+            return $this->json(['message' => 'Champs autorisés : login, ville et password.'], 400);
+        }
+
+        foreach (['login' => 'setLogin', 'ville' => 'setVille'] as $champ => $setter) {
+            if (!property_exists($data, $champ)) {
+                continue;
+            }
+
+            $valeur = $data->$champ;
+
+            if (!is_string($valeur) || trim($valeur) === '') {
+                return $this->json(['message' => "Le champ « $champ » doit être un texte non vide."], 400);
+            }
+
+            $user->$setter(trim($valeur));
+        }
+
+        $erreurs = [];
+        foreach ($validator->validate($user) as $violation) {
+            $erreurs[$violation->getPropertyPath()][] = $violation->getMessage();
+        }
+
+        if ($erreurs !== []) {
+            return $this->json(['erreurs' => $erreurs], 400);
+        }
+
+        if (property_exists($data, 'password')) {
+            $password = $data->password;
+
+            if (!is_string($password) || trim($password) === ''
+                || strlen($password) > 72 || str_contains($password, "\0")) {
+                return $this->json(['message' => 'Le mot de passe est invalide.'], 400);
+            }
+
+            $user->setPassword($passwordHasher->hashPassword($user, $password));
+        }
+
+        try {
+            $entityManager->flush();
+        } catch (UniqueConstraintViolationException) {
+            return $this->json(['message' => 'Ce login est déjà utilisé.'], 400);
+        }
+
+        return $this->json([
+            'id' => $user->getId(),
+            'login' => $user->getLogin(),
+            'ville' => $user->getVille(),
+        ]);
+    }
+
+    #[Route('/user/{id}', name: 'app_user_delete', requirements: ['id' => '\d+'], methods: ['DELETE'])]
+    public function delete(int $id, EntityManagerInterface $entityManager): JsonResponse
+    {
+        $user = $entityManager->find(User::class, $id);
+
+        if ($user === null) {
+            return $this->json(['message' => 'Utilisateur introuvable.'], 404);
+        }
+
+        $entityManager->remove($user);
+        $entityManager->flush();
+
+        return $this->json(['message' => 'Utilisateur supprimé.']);
+    }
 }

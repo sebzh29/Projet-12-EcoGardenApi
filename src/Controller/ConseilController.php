@@ -194,4 +194,23 @@ class ConseilController extends AbstractController
             'mois' => $numeros,
         ]);
     }
+
+        #[Route('/conseil/{id}', name: 'app_conseil_delete', requirements: ['id' => '\d+'], methods: ['DELETE'])]
+    public function delete(
+        int $id,
+        ConseilRepository $conseilRepository,
+        EntityManagerInterface $entityManager,
+    ): JsonResponse {
+        $conseil = $conseilRepository->find($id);
+
+        if ($conseil === null) {
+            return $this->json(['message' => 'Conseil introuvable.'], 404);
+        }
+
+        $entityManager->remove($conseil);
+        $entityManager->flush();
+
+        return $this->json(['message' => 'Conseil supprimé.'], 200);
+    }
+            
 }
