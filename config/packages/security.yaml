@@ -41,6 +41,9 @@ security:
         # - { path: ^/admin, roles: ROLE_ADMIN }
         # - { path: ^/profile, roles: ROLE_USER }
         - { path: '^/auth$', roles: PUBLIC_ACCESS }
+        - { path: '^/user$', roles: PUBLIC_ACCESS, methods: [POST] }
+        - { path: '^/conseil$', roles: ROLE_ADMIN, methods: [POST] }
+        - { path: '^/conseil/[0-9]+$', roles: ROLE_ADMIN, methods: [PUT] }
         - { path: '^/conseil(?:/|$)', roles: ROLE_USER, methods: [GET] }
 
 when@test:
